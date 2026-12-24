@@ -81,16 +81,24 @@ function matchTrack(tracks, query) {
   return tracks.find(t => `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(q));
 }
 const queues = new Map();
+const playingMessages = new Map();
+async function removeCurrentAudio(chatId) {
+  const messageId = playingMessages.get(String(chatId));
+  if (!messageId) return;
+  playingMessages.delete(String(chatId));
+  try { await bot.deleteMessage(chatId, messageId); } catch (e) { console.warn('Could not remove previous audio message:', e.message); }
+}
 async function sendNext(chatId) {
   const queue = queues.get(String(chatId)) || [];
   const next = queue.shift();
   queues.set(String(chatId), queue);
   if (!next) return;
   try {
-    await bot.sendAudio(chatId, next.fileId, {
+    const sent = await bot.sendAudio(chatId, next.fileId, {
       title: next.title, performer: next.artist,
-      caption: `🎵 Now playing: ${next.artist} — ${next.title}\nNaijaBeats 🇳🇬`
+      caption: `🎵 NaijaBeats: ${next.artist} — ${next.title}`
     });
+    playingMessages.set(String(chatId), sent.message_id);
   } catch (e) {
     await bot.sendMessage(chatId, `Couldn't send that track: ${e.message}`);
   }
@@ -115,10 +123,14 @@ async function handleUpdate(update) {
     }
     if (command === "/stop") {
       queues.set(String(chatId), []);
-      return bot.sendMessage(chatId, "⏹️ Pending tracks cleared. Telegram voice chats are not controlled by this bot.");
+      await removeCurrentAudio(chatId);
+      return bot.sendMessage(chatId, "⏹️ NaijaBeats queue stopped and its latest audio post was removed where Telegram permissions allow. This does not control voice chats or audio already downloaded by members.");
     }
     if (command === "/skip") {
-      await bot.sendMessage(chatId, "⏭️ Skipping to the next queued track…");
+      await removeCurrentAudio(chatId);
+      const queue = queues.get(String(chatId)) || [];
+      if (!queue.length) return bot.sendMessage(chatId, "⏭️ No queued track. Use /play <song name>.");
+      await bot.sendMessage(chatId, "⏭️ Next track…");
       return sendNext(chatId);
     }
     if (command === "/play") {
