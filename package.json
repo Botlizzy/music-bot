@@ -1,0 +1,19 @@
+{
+  "name": "naijabeats-telegram-music",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NaijaBeats Afrobeat web player and Telegram music bot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "set-webhook": "node scripts/set-webhook.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}
